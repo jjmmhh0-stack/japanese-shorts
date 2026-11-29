@@ -110,8 +110,8 @@ async def main():
     hira_part, kor_pron_part = clean_str(PRON), ""
     if "[" in PRON:
         parts = PRON.split("[", 1)
-        hira_part = clean_str(parts[0])
-        kor_pron_part = "[" + clean_str(parts[1])
+        hira_part = clean_str(parts)
+        kor_pron_part = "[" + clean_str(parts)
     if hira_part == WORD:
         hira_part = ""
 
