@@ -1,6 +1,7 @@
 import os, re, asyncio, subprocess
 from PIL import Image, ImageEnhance
 import edge_tts
+from gtts import gTTS
 
 def clean_str(val):
     return re.sub(r'[\r\n\t\x00-\x1f\x7f]', '', str(val)).strip()
@@ -18,7 +19,22 @@ VOICE_JP = "ja-JP-NanamiNeural"
 VOICE_KO = "ko-KR-SunHiNeural"
 
 async def generate_tts(text, voice, raw_file, final_file, rate="+5%", end_pad=0.15):
-    await edge_tts.Communicate(text, voice, rate=rate, volume="+12%").save(raw_file)
+    clean_txt = re.sub(r'[\r\n\t\x00-\x1f\x7f]', '', str(text)).strip() or " "
+    success = False
+    for attempt in range(3):
+        try:
+            if os.path.exists(raw_file):
+                os.remove(raw_file)
+            await edge_tts.Communicate(clean_txt, voice, rate=rate, volume="+12%").save(raw_file)
+            if os.path.exists(raw_file) and os.path.getsize(raw_file) > 500:
+                success = True
+                break
+        except Exception as e:
+            print(f"edge-tts retry {attempt+1}: {e}", flush=True)
+        await asyncio.sleep(1.5)
+    if not success:
+        lang = "ja" if "ja-" in voice else ("es" if "es-" in voice else ("en" if "en-" in voice else "ko"))
+        gTTS(text=clean_txt, lang=lang).save(raw_file)
     af = f"silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB,areverse,apad=pad_dur={end_pad}"
     subprocess.run(["ffmpeg", "-y", "-i", raw_file, "-af", af, "-c:a", "libmp3lame", "-q:a", "2", final_file], check=True)
 
