@@ -11,7 +11,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install edge-tts pillow
+      - run: pip install --upgrade edge-tts gTTS pillow
       - env:
           SHORTS_TITLE: ${{ github.event.client_payload.title }}
           SHORTS_HOOK: ${{ github.event.client_payload.hook }}
